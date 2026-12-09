@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CS2 Stats</title>
+<meta name="claude:search" content="Counter-Strike 2 player stats dashboard in English, Finnish and Swedish: kills, K/D, headshot %, win rate, skill radar, hit groups, multi-kills, match history, trends and achievements, with selectable neon themes. Stats are entered by hand and saved in the browser. Similar to Leetify and csstats.gg.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;500&display=swap">
+<style>
+:root{--bg:#070a13;--panel:#0f1625;--panel2:#0b101c;--line:#1f2b44;--text:#e8eef8;--mute:#8392ab;--acc:#22e4ff;--acc2:#c084fc;--good:#34e08a;--bad:#ff5d73;color-scheme:dark;
+--head:"Barlow Condensed","Arial Narrow",Arial,sans-serif;--body:"Barlow",system-ui,Arial,sans-serif;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root[data-theme="magenta"]{--acc:#ff3df0;--acc2:#22e4ff}
+:root[data-theme="lime"]{--acc:#b6ff3c;--acc2:#00e5ff}
+:root[data-theme="orange"]{--acc:#ff9f1c;--acc2:#ff3d81}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:radial-gradient(900px 340px at 20% -100px,color-mix(in srgb,var(--acc) 16%,transparent),transparent),radial-gradient(800px 320px at 90% -80px,color-mix(in srgb,var(--acc2) 13%,transparent),transparent),var(--bg);color:var(--text);font:400 15px/1.55 var(--body)}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px max(16px,calc((100% - 1080px)/2));border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--panel2) 92%,transparent)}
+.top b{font:700 24px var(--head)}.top b i{font-style:normal;color:var(--acc)}
+.sp{flex:1}
+.dots{display:flex;gap:8px}
+.dots button{width:22px;height:22px;border-radius:50%;padding:0;margin:0;border:2px solid var(--line);box-shadow:none}
+.dots button[aria-pressed="true"]{border-color:var(--text);box-shadow:0 0 10px currentColor}
+select{font:inherit;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+main{max-width:1080px;margin:0 auto;padding:22px 16px 56px}
+h1,h2,.num{font-family:var(--head);font-weight:700;margin:0}
+h2{font-size:19px;margin-bottom:12px}
+.panel,.profile,.stat{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.panel{padding:18px;margin-bottom:18px}
+.profile{display:flex;gap:18px;align-items:center;flex-wrap:wrap;padding:22px;margin-bottom:12px;border-top:2px solid var(--acc);box-shadow:0 0 30px color-mix(in srgb,var(--acc) 14%,transparent)}
+.avatar{width:72px;height:72px;border-radius:12px;background:var(--panel2);border:1px solid var(--acc);color:var(--acc);display:grid;place-items:center;font:700 34px var(--head);box-shadow:0 0 14px color-mix(in srgb,var(--acc) 40%,transparent)}
+.profile h1{font-size:36px;line-height:1.1}
+.meta{color:var(--mute);font-size:14px;margin-top:4px}
+.rank{margin-left:auto;display:flex;align-items:center;gap:12px;padding:10px 16px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+.rank .num{font-size:42px;line-height:1}
+.rank small{display:block;color:var(--mute)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.chip{padding:5px 12px;border:1px solid var(--line);border-radius:20px;background:var(--panel);font-size:13px;color:var(--mute)}
+.chip b{color:var(--text);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:18px}
+.stat{padding:14px 16px}
+.stat span{color:var(--mute);font-size:13px}
+.stat .num{display:block;font-size:28px;line-height:1.15}
+.stat:nth-child(-n+4){border-top:2px solid var(--acc)}
+.stat:nth-child(-n+4) .num{color:var(--acc);font-size:34px}
+.stat:nth-child(5n) .num{color:var(--acc2)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px}
+.row{display:grid;grid-template-columns:104px 1fr 64px;gap:10px;align-items:center;padding:6px 0;font-size:14px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.bar{height:6px;background:var(--line);border-radius:3px;position:relative}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));border-radius:3px}
+.bar u{position:absolute;top:-3px;width:2px;height:12px;background:var(--text);opacity:.7}
+.row b{text-align:right;font-weight:500}
+.wl{display:flex;gap:5px;flex-wrap:wrap}
+.wl i{width:26px;height:26px;border-radius:6px;display:grid;place-items:center;font:700 13px var(--head);font-style:normal;color:#07101a}
+.W{background:var(--good)}.L{background:var(--bad)}
+svg{max-width:100%;height:auto;display:block}
+.ctr{display:flex;justify-content:center}
+.hit{display:flex;gap:16px;align-items:center}.hit>div{flex:1}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 6px;text-align:left;border-bottom:1px solid var(--line)}
+th{color:var(--mute);font-weight:400}
+.tw{overflow-x:auto}
+.ach{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.ach div{padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);opacity:.45}
+.ach div.on{opacity:1;border-color:var(--acc);box-shadow:0 0 12px color-mix(in srgb,var(--acc) 25%,transparent)}
+.ach b{display:block;font-weight:500}.ach span{font-size:13px;color:var(--mute)}
+.edit{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:4px}
+input{font:inherit;padding:9px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--text);width:100%}
+input:focus,button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button{font:500 15px var(--body);padding:10px 18px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#04101a;cursor:pointer;margin:14px 8px 0 0}
+button.ghost{background:transparent;color:var(--text);border-color:var(--line)}
+.note{color:var(--mute);font-size:13px;margin-top:10px}
+.lookup{display:flex;gap:8px;margin-bottom:10px}.lookup input{flex:1;padding:12px 14px}.lookup button{margin:0}
+.links{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.links a{color:var(--acc);border:1px solid var(--line);background:var(--panel2);border-radius:8px;padding:7px 14px;font-size:14px;text-decoration:none}
+.links a:hover{border-color:var(--acc)}
+.msg{font-size:14px;color:var(--mute)}.msg.err{color:var(--bad)}
+@media (max-width:560px){.rank{margin-left:0}.lookup{flex-direction:column}.hit{flex-direction:column}}
+.live .sample{display:none}
+</style>
+</head>
+<body>
+<header class="top">
+  <b>CS2<i>.</i>Stats</b><span class="sp"></span>
+  <div class="dots" id="dots" role="group" aria-label="Theme"></div>
+  <select id="lang" aria-label="Language"><option value="0">English</option><option value="1">Suomi</option><option value="2">Svenska</option></select>
+</header>
+<main>
+<section class="panel">
+  <h2 data-i="find"></h2>
+  <div class="lookup"><input id="url" data-ip="ph" aria-label="Steam profile URL"><button id="go" data-i="look"></button></div>
+  <div class="msg" id="lmsg"></div><div class="links" id="links"></div>
+</section>
+<section class="profile">
+  <div class="avatar" id="av">P</div>
+  <div><h1 id="name"></h1><div class="meta" id="meta"></div></div>
+  <div class="rank sample"><div><div class="num" id="rate"></div><small id="tier"></small></div></div>
+</section>
+<div class="chips sample" id="chips"></div>
+<div class="grid" id="cards"></div>
+<div class="cols">
+  <section class="panel sample"><h2 data-i="radar"></h2><div class="ctr" id="radar"></div></section>
+  <section class="panel"><h2 data-i="vsavg"></h2><div id="vs"></div><p class="note" data-i="avgnote"></p></section>
+</div>
+<div class="cols">
+  <section class="panel"><h2 data-i="hits"></h2><div class="hit"><div id="body"></div><div id="hitl"></div></div></section>
+  <section class="panel sample"><h2 data-i="multi"></h2><div id="multi"></div></section>
+</div>
+<div class="cols">
+  <section class="panel"><h2 data-i="weapons"></h2><div id="weapons"></div></section>
+  <section class="panel"><h2 data-i="maps"></h2><div id="maps"></div></section>
+</div>
+<div class="cols">
+  <section class="panel sample"><h2 data-i="sides"></h2><div id="sides"></div></section>
+  <section class="panel sample"><h2 data-i="eco"></h2><div id="eco"></div></section>
+</div>
+<div class="cols">
+  <section class="panel sample"><h2 data-i="trendr"></h2><div id="t1"></div></section>
+  <section class="panel sample"><h2 data-i="trendk"></h2><div id="t2"></div></section>
+</div>
+<section class="panel sample"><h2 data-i="hist"></h2><div class="tw"><table id="hist"></table></div></section>
+<section class="panel sample"><h2 data-i="form"></h2><div class="wl" id="form"></div></section>
+<section class="panel"><h2 data-i="ach"></h2><div class="ach" id="ach"></div></section>
+<section class="panel">
+  <h2 data-i="enter"></h2><div class="edit" id="edit"></div>
+  <button id="save" data-i="save"></button><button class="ghost" id="share" data-i="share"></button><button class="ghost" id="reset" data-i="reset"></button>
+  <input id="shout" readonly style="margin-top:12px;display:none" aria-label="Summary">
+  <p class="note" data-i="enote"></p>
+</section>
+</main>
+<script>
+var T={
+find:["Find a player","Etsi pelaaja","Hitta en spelare"],
+ph:["Paste a Steam profile URL, e.g. https://steamcommunity.com/profiles/76561198000000000","Liitä Steam-profiilin osoite, esim. https://steamcommunity.com/profiles/76561198000000000","Klistra in en Steam-profil-URL, t.ex. https://steamcommunity.com/profiles/76561198000000000"],
+look:["Look up","Hae","Sök"],
+hint:["Works with any /profiles/ or /id/ link, or a 17-digit Steam ID.","Toimii kaikilla /profiles/- tai /id/-osoitteilla ja 17-numeroisella Steam ID:llä.","Fungerar med alla /profiles/- eller /id/-länkar och med ett 17-siffrigt Steam-ID."],
+bad:["That is not a Steam profile link. Use a steamcommunity.com/profiles/... or /id/... URL, or a 17-digit Steam ID.","Tämä ei ole Steam-profiilin osoite. Käytä osoitetta steamcommunity.com/profiles/... tai /id/... tai 17-numeroista Steam ID:tä.","Det där är ingen Steam-profillänk. Använd steamcommunity.com/profiles/... eller /id/... eller ett 17-siffrigt Steam-ID."],
+foundid:["Steam ID found. Open the full stats below, then copy the numbers into the form at the bottom of this page.","Steam ID löytyi. Avaa tilastot alta ja kopioi luvut sivun alaosan lomakkeeseen.","Steam-ID hittades. Öppna statistiken nedan och kopiera siffrorna till formuläret längst ned."],
+foundv:["Custom URL found. Leetify and csstats need the 17-digit Steam ID: open the Steam profile and copy the ID from its /profiles/ address.","Mukautettu osoite löytyi. Leetify ja csstats tarvitsevat 17-numeroisen Steam ID:n: avaa Steam-profiili ja kopioi ID sen /profiles/-osoitteesta.","Anpassad URL hittades. Leetify och csstats kräver det 17-siffriga Steam-ID:t: öppna Steam-profilen och kopiera ID:t från dess /profiles/-adress."],
+steam:["Steam profile","Steam-profiili","Steam-profil"],
+tier:["Premier rating","Premier-luokitus","Premier-betyg"],
+age:["Account age","Tilin ikä","Kontots ålder"],since:["since","alkaen","sedan"],hp:["hours played","tuntia pelattu","timmar spelat"],
+y:["years","vuotta","år"],mo:["months","kuukautta","månader"],unk:["unknown","tuntematon","okänd"],
+c_kills:["Total kills","Tapot yhteensä","Totalt antal kills"],c_kd:["K/D ratio","K/D-suhde","K/D-kvot"],c_hs:["Headshot %","Päänlaukaus-%","Headshot-%"],c_wr:["Win rate","Voittoprosentti","Vinstprocent"],
+c_adr:["ADR","ADR","ADR"],c_kpr:["Kills / round","Tapot / kierros","Kills / runda"],c_m:["Matches","Pelit","Matcher"],c_a:["Assists","Syötöt","Assists"],c_d:["Deaths","Kuolemat","Dödsfall"],c_wl:["Wins / losses","Voitot / häviöt","Vinster / förluster"],c_h:["Hours played","Pelitunnit","Speltimmar"],c_kh:["Kills / hour","Tapot / tunti","Kills / timme"],
+c_acc:["Accuracy","Tarkkuus","Träffsäkerhet"],c_open:["Opening duel win","Avauskaksintaistelut voitettu","Vunna öppningsdueller"],c_cl:["Clutch win","Clutch-voitot","Clutch-vinster"],c_fa:["Flash assists","Salamasyötöt","Flash-assists"],
+radar:["Skill profile","Taitoprofiili","Färdighetsprofil"],aim:["Aim","Tähtäys","Sikte"],pos:["Positioning","Sijoittuminen","Positionering"],util:["Utility","Heittovälineet","Utility"],open:["Opening","Avaus","Öppning"],clutch:["Clutch","Clutch","Clutch"],acc:["Accuracy","Tarkkuus","Träffsäkerhet"],
+vsavg:["You vs average player","Sinä vs keskipelaaja","Du mot snittspelaren"],avgnote:["The white tick marks the average player.","Valkoinen merkki näyttää keskipelaajan.","Den vita markeringen visar snittspelaren."],
+hits:["Hit groups","Osumakohdat","Träffzoner"],head:["Head","Pää","Huvud"],chest:["Chest","Rinta","Bröst"],stomach:["Stomach","Vatsa","Mage"],arms:["Arms","Kädet","Armar"],legs:["Legs","Jalat","Ben"],
+multi:["Multi-kill rounds","Moninkaadot","Multikill-rundor"],k2:["2 kills","2 tappoa","2 kills"],k3:["3 kills","3 tappoa","3 kills"],k4:["4 kills","4 tappoa","4 kills"],k5:["Ace (5 kills)","Ässä (5 tappoa)","Ace (5 kills)"],
+weapons:["Weapons","Aseet","Vapen"],wnote:["Kills per weapon","Tapot aseittain","Kills per vapen"],maps:["Maps","Kartat","Kartor"],mnote:["Win rate per map","Voittoprosentti kartoittain","Vinstprocent per karta"],
+sides:["Sides","Puolet","Sidor"],tside:["T side win","T-puolen voitot","Vinst som T"],ctside:["CT side win","CT-puolen voitot","Vinst som CT"],
+eco:["Economy","Talous","Ekonomi"],ecow:["Eco round win","Eco-kierrosten voitot","Vunna eco-rundor"],fbw:["Full-buy win","Full-buy-voitot","Vunna full-buy"],ud:["Utility damage / round","Heittovälinevahinko / kierros","Utility-skada / runda"],
+trendr:["Rating trend (last 20)","Ratingin kehitys (20 viimeistä)","Betygstrend (senaste 20)"],trendk:["K/D trend (last 20)","K/D:n kehitys (20 viimeistä)","K/D-trend (senaste 20)"],
+hist:["Recent matches","Viimeisimmät pelit","Senaste matcherna"],hm:["Map","Kartta","Karta"],hr:["Result","Tulos","Resultat"],hs:["Score","Pisteet","Resultat"],hk:["K / D / A","K / D / A","K / D / A"],hrt:["Rating","Rating","Betyg"],win:["Win","Voitto","Vinst"],loss:["Loss","Tappio","Förlust"],
+form:["Form (oldest to newest)","Muoto (vanhimmasta uusimpaan)","Form (äldsta till nyaste)"],streak:["Current streak","Nykyinen putki","Nuvarande svit"],best:["Best win streak","Paras voittoputki","Bästa vinstsvit"],
+ach:["Achievements","Saavutukset","Prestationer"],
+a1:["10,000 kills","10 000 tappoa","10 000 kills"],a2:["1,000 hours","1 000 tuntia","1 000 timmar"],a3:["1,000 matches","1 000 peliä","1 000 matcher"],a4:["Positive K/D","Positiivinen K/D","Positiv K/D"],a5:["Sharpshooter (45%+ headshots)","Tarkka-ampuja (yli 45 % päänlaukauksia)","Prickskytt (45 %+ headshots)"],a6:["Veteran (10+ year account)","Veteraani (yli 10 v tili)","Veteran (konto 10+ år)"],a7:["Ace scored","Ässä tehty","Ace gjord"],a8:["Winning player (50%+ wins)","Voittava pelaaja (yli 50 % voittoja)","Vinnande spelare (50 %+ vinster)"],
+enter:["Enter your stats","Syötä tilastosi","Ange din statistik"],save:["Save stats","Tallenna","Spara statistik"],share:["Copy summary","Kopioi yhteenveto","Kopiera sammanfattning"],reset:["Reset to sample","Palauta esimerkki","Återställ exempel"],
+enote:["Sample data is shown until you save your own. Copy your numbers from Steam, Leetify or csstats.gg. Everything is saved only in this browser.","Esimerkkitiedot näkyvät, kunnes tallennat omat. Kopioi luvut Steamistä, Leetifystä tai csstats.gg:stä. Kaikki tallentuu vain tähän selaimeen.","Exempeldata visas tills du sparar din egen. Kopiera siffrorna från Steam, Leetify eller csstats.gg. Allt sparas bara i den här webbläsaren."],
+f_name:["Player name","Pelaajan nimi","Spelarnamn"],f_created:["Account created","Tili luotu","Konto skapat"],f_hours:["Hours played","Pelitunnit","Speltimmar"],f_matches:["Matches","Pelit","Matcher"],f_wins:["Wins","Voitot","Vinster"],f_losses:["Losses","Häviöt","Förluster"],f_kills:["Total kills","Tapot yhteensä","Totalt antal kills"],f_deaths:["Deaths","Kuolemat","Dödsfall"],f_assists:["Assists","Syötöt","Assists"],f_headshots:["Headshot kills","Päänlaukaustapot","Headshot-kills"],f_damage:["Total damage","Kokonaisvahinko","Total skada"],f_rounds:["Rounds played","Pelatut kierrokset","Spelade rundor"],f_rating:["Premier rating","Premier-luokitus","Premier-betyg"],
+f_aim:["Aim (0-100)","Tähtäys (0-100)","Sikte (0-100)"],f_pos:["Positioning (0-100)","Sijoittuminen (0-100)","Positionering (0-100)"],f_util:["Utility (0-100)","Heittovälineet (0-100)","Utility (0-100)"],f_acc:["Accuracy %","Tarkkuus-%","Träffsäkerhet %"],f_opening:["Opening duel win %","Avauskaksintaistelut %","Öppningsdueller %"],f_clutch:["Clutch win %","Clutch-voitot %","Clutch-vinster %"],f_tWin:["T side win %","T-puolen voitot %","Vinst som T %"],f_ctWin:["CT side win %","CT-puolen voitot %","Vinst som CT %"],f_flashAssists:["Flash assists","Salamasyötöt","Flash-assists"],
+loaded:["Live Steam stats loaded.","Steam-tilastot ladattu.","Steam-statistik laddad."],
+e_private:["This profile or its game stats are private. Set Game details to Public in Steam privacy settings.","Profiili tai sen pelitiedot ovat yksityisiä. Aseta Pelitiedot julkiseksi Steamin yksityisyysasetuksissa.","Profilen eller dess speldata är privat. Ställ in Speldetaljer på Offentlig i Steams sekretessinställningar."],
+e_notfound:["No Steam profile found for that link.","Linkillä ei löytynyt Steam-profiilia.","Ingen Steam-profil hittades för den länken."],
+e_server:["The stats server did not answer. Try again in a moment.","Tilastopalvelin ei vastannut. Yritä hetken kuluttua uudelleen.","Statistikservern svarade inte. Försök igen om en stund."],
+copied:["Summary copied.","Yhteenveto kopioitu.","Sammanfattning kopierad."],sum:["CS2 stats for","CS2-tilastot:","CS2-statistik för"]
+};
+var LOC=["en-US","fi-FI","sv-SE"],lang=0,theme="cyan";
+var DEF={name:"SampleSniper",created:"2014-03-18",hours:1840,matches:1260,wins:668,losses:540,kills:21480,deaths:19320,assists:6410,headshots:9890,damage:1583000,rounds:21300,rating:17450,
+aim:82,pos:71,util:64,acc:24.5,opening:52,clutch:38,tWin:49,ctWin:56,flashAssists:1420,
+form:"WWLWWWLWLWWLLWWWLWWL",ecoWin:21,fbWin:58,utilDmg:9.8,
+hit:[46,31,9,7,7],multi:[1980,610,142,21],
+weapons:[["AK-47",7200,46],["M4A1-S",3900,41],["AWP",3100,0],["Desert Eagle",1500,52],["USP-S",1100,38],["Glock-18",960,35]],
+maps:[["Mirage",61],["Inferno",55],["Dust II",58],["Ancient",44],["Nuke",49],["Anubis",52],["Overpass",47]],
+rt:[1.08,0.95,1.21,1.12,1.3,0.88,1.02,1.15,0.91,1.24,1.1,0.84,0.97,1.18,1.27,1.05,1.33,0.99,1.14,0.9],
+kdt:[1.1,0.9,1.3,1.15,1.4,0.8,1.0,1.2,0.85,1.35,1.12,0.78,0.95,1.22,1.38,1.04,1.45,0.97,1.18,0.88],
+mt:[["Mirage",13,9,24,17,6],["Inferno",11,13,19,20,4],["Dust II",13,6,27,13,8],["Nuke",13,11,22,18,5],["Ancient",9,13,15,21,3],["Anubis",13,10,21,16,7],["Mirage",13,4,29,11,9],["Overpass",10,13,17,19,4]]};
+var FIELDS=[["name","text"],["created","date"],["hours"],["matches"],["wins"],["losses"],["kills"],["deaths"],["assists"],["headshots"],["damage"],["rounds"],["rating"],["aim"],["pos"],["util"],["acc"],["opening"],["clutch"],["tWin"],["ctWin"],["flashAssists"]];
+var S=load(),lastMsg=null;
+function load(){var o=Object.assign({},DEF);try{var r=localStorage.getItem("cs2stats");if(r)Object.assign(o,JSON.parse(r));var l=localStorage.getItem("cs2lang"),th=localStorage.getItem("cs2theme");if(l)lang=+l||0;if(th)theme=th}catch(e){}return o}
+function $(i){return document.getElementById(i)}
+function t(k){return (T[k]||[k,k,k])[lang]}
+function n(x){return Math.round(x).toLocaleString(LOC[lang])}
+function f1(x,d){return (+x).toLocaleString(LOC[lang],{minimumFractionDigits:d,maximumFractionDigits:d})}
+function age(d){var a=new Date(d),b=new Date();if(isNaN(a))return t("unk");var y=b.getFullYear()-a.getFullYear(),m=b.getMonth()-a.getMonth();if(b.getDate()<a.getDate())m--;if(m<0){m+=12;y--}return y+" "+t("y")+", "+m+" "+t("mo")}
+function bar(l,v,max,txt,avg){return '<div class="row"><span>'+l+'</span><div class="bar"><i style="width:'+Math.min(100,v/max*100)+'%"></i>'+(avg!=null?'<u style="left:'+Math.min(100,avg/max*100)+'%"></u>':'')+'</div><b>'+txt+'</b></div>'}
+function tierOf(r){var c=["#9aa6b8","#6fc3ff","#4b7bff","#b072ff","#ff4fd8","#ff5959","#ffd04a"];return c[Math.min(6,Math.floor(r/5000))]}
+function spark(a,lo,hi){var w=320,h=90,p=8,pts=a.map(function(v,i){return [p+i*(w-2*p)/(a.length-1),h-p-(v-lo)/(hi-lo)*(h-2*p)]});var line=pts.map(function(q){return q[0].toFixed(1)+","+q[1].toFixed(1)}).join(" ");var l=pts[pts.length-1];
+ return '<svg viewBox="0 0 '+w+' '+h+'" role="img"><polygon points="'+p+','+(h-p)+' '+line+' '+(w-p)+','+(h-p)+'" fill="var(--acc)" opacity=".15"/><polyline points="'+line+'" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="'+l[0]+'" cy="'+l[1]+'" r="4" fill="var(--acc2)"/></svg>'}
+function radar(v,lb){var c=130,R=88,N=v.length,pt=function(i,r){var a=-Math.PI/2+i*2*Math.PI/N;return [c+r*Math.cos(a),c+r*Math.sin(a)]};var g="";
+ [.25,.5,.75,1].forEach(function(f){g+='<polygon points="'+v.map(function(_,i){return pt(i,R*f).join(",")}).join(" ")+'" fill="none" stroke="var(--line)"/>'});
+ v.forEach(function(_,i){var q=pt(i,R);g+='<line x1="'+c+'" y1="'+c+'" x2="'+q[0]+'" y2="'+q[1]+'" stroke="var(--line)"/>';var s=pt(i,R+22);g+='<text x="'+s[0]+'" y="'+s[1]+'" fill="var(--mute)" font-size="12" text-anchor="middle" dominant-baseline="middle">'+lb[i]+'</text>'});
+ g+='<polygon points="'+v.map(function(x,i){return pt(i,R*Math.min(100,x)/100).join(",")}).join(" ")+'" fill="var(--acc)" fill-opacity=".25" stroke="var(--acc)" stroke-width="2"/>';
+ return '<svg viewBox="0 0 260 260" width="300" role="img">'+g+'</svg>'}
+function bodySvg(h){var o=function(x){return (.2+x/100*1.6).toFixed(2)};
+ return '<svg viewBox="0 0 90 190" width="110" role="img"><circle cx="45" cy="18" r="13" fill="var(--acc)" opacity="'+o(h[0])+'"/><rect x="29" y="35" width="32" height="30" rx="5" fill="var(--acc)" opacity="'+o(h[1])+'"/><rect x="31" y="67" width="28" height="22" rx="4" fill="var(--acc)" opacity="'+o(h[2])+'"/><rect x="12" y="36" width="14" height="52" rx="6" fill="var(--acc2)" opacity="'+o(h[3])+'"/><rect x="64" y="36" width="14" height="52" rx="6" fill="var(--acc2)" opacity="'+o(h[3])+'"/><rect x="31" y="92" width="12" height="88" rx="6" fill="var(--acc)" opacity="'+o(h[4])+'"/><rect x="47" y="92" width="12" height="88" rx="6" fill="var(--acc)" opacity="'+o(h[4])+'"/></svg>'}
+function streaks(f){var cur=0,ty=f.charAt(f.length-1);for(var i=f.length-1;i>=0&&f.charAt(i)===ty;i--)cur++;var best=0,r=0;for(var j=0;j<f.length;j++){r=f.charAt(j)==="W"?r+1:0;if(r>best)best=r}return{cur:cur,ty:ty,best:best}}
+function render(){
+ document.body.classList.toggle("live",!!S.live);
+ var k=+S.kills,d=+S.deaths||1,r=+S.rounds||1,g=+S.wins+ +S.losses||1,wr=S.wins/g*100,kd=k/d,hsp=S.headshots/(k||1)*100;
+ document.documentElement.lang=["en","fi","sv"][lang];
+ $("name").textContent=S.name;$("av").textContent=(S.name||"P").charAt(0).toUpperCase();
+ $("rate").textContent=n(S.rating);$("rate").style.color=tierOf(+S.rating);$("tier").textContent=t("tier");
+ $("meta").textContent=t("age")+": "+age(S.created)+" ("+t("since")+" "+S.created+")  |  "+n(S.hours)+" "+t("hp");
+ var st=streaks(S.form);
+ $("chips").innerHTML='<span class="chip">'+t("streak")+': <b>'+st.cur+(st.ty==="W"?" "+t("win"):" "+t("loss"))+'</b></span><span class="chip">'+t("best")+': <b>'+st.best+'</b></span>';
+ var cards=[["c_kills",n(k)],["c_kd",f1(kd,2)],["c_hs",f1(hsp,1)+"%"],["c_wr",f1(wr,1)+"%"],["c_adr",f1(S.damage/r,1)],["c_kpr",f1(k/r,2)],["c_m",n(S.matches)],["c_a",n(S.assists)],["c_d",n(S.deaths)],["c_wl",S.wins+" / "+S.losses],["c_h",n(S.hours)],["c_kh",f1(k/(+S.hours||1),1)],["c_acc",f1(S.acc,1)+"%"],["c_open",f1(S.opening,0)+"%"],["c_cl",f1(S.clutch,0)+"%"],["c_fa",n(S.flashAssists)]];
+ if(S.live)cards=cards.filter(function(c){return ["c_open","c_cl","c_fa","c_a"].indexOf(c[0])<0});$("cards").innerHTML=cards.map(function(c){return '<div class="stat"><span>'+t(c[0])+'</span><div class="num">'+c[1]+'</div></div>'}).join("");
+ $("radar").innerHTML=radar([+S.aim,+S.pos,+S.util,+S.opening,+S.clutch,Math.min(100,S.acc/40*100)],[t("aim"),t("pos"),t("util"),t("open"),t("clutch"),t("acc")]);
+ $("vs").innerHTML=bar(t("c_kd"),kd,2,f1(kd,2),1)+bar(t("c_hs"),hsp,70,f1(hsp,1)+"%",40)+bar(t("c_wr"),wr,100,f1(wr,1)+"%",50)+bar(t("c_adr"),S.damage/r,120,f1(S.damage/r,1),75)+bar(t("c_acc"),S.acc,40,f1(S.acc,1)+"%",22)+(S.live?"":bar(t("c_open"),S.opening,100,f1(S.opening,0)+"%",50));
+ var hn=["head","chest","stomach","arms","legs"];
+ $("body").innerHTML=bodySvg(S.hit);$("hitl").innerHTML=hn.map(function(x,i){return bar(t(x),S.hit[i],60,S.hit[i]+"%")}).join("");
+ var mk=["k2","k3","k4","k5"],mm=Math.max.apply(null,S.multi);
+ $("multi").innerHTML=mk.map(function(x,i){return bar(t(x),S.multi[i],mm,n(S.multi[i]))}).join("");
+ var mx=Math.max.apply(null,S.weapons.map(function(w){return w[1]}));
+ $("weapons").innerHTML=S.weapons.map(function(w){return bar(w[0],w[1],mx,n(w[1]))}).join("")+'<p class="note">'+t("wnote")+'. HS: '+S.weapons.filter(function(w){return w[2]}).map(function(w){return w[0]+" "+w[2]+"%"}).join(", ")+'</p>';
+ $("maps").innerHTML=S.maps.map(function(p){return bar(p[0],p[1],100,p[1]+"%",50)}).join("")+'<p class="note">'+t("mnote")+'</p>';
+ $("sides").innerHTML=bar(t("tside"),S.tWin,100,f1(S.tWin,0)+"%",50)+bar(t("ctside"),S.ctWin,100,f1(S.ctWin,0)+"%",50);
+ $("eco").innerHTML=bar(t("ecow"),S.ecoWin,100,S.ecoWin+"%",18)+bar(t("fbw"),S.fbWin,100,S.fbWin+"%",52)+bar(t("ud"),S.utilDmg,20,f1(S.utilDmg,1),7);
+ $("t1").innerHTML=spark(S.rt,0.7,1.5);$("t2").innerHTML=spark(S.kdt,0.6,1.6);
+ $("hist").innerHTML='<tr><th>'+t("hm")+'</th><th>'+t("hr")+'</th><th>'+t("hs")+'</th><th>'+t("hk")+'</th><th>'+t("hrt")+'</th></tr>'+S.mt.map(function(m){var w=m[1]>m[2];return '<tr><td>'+m[0]+'</td><td style="color:var(--'+(w?"good":"bad")+')">'+t(w?"win":"loss")+'</td><td>'+m[1]+" : "+m[2]+'</td><td>'+m[3]+" / "+m[4]+" / "+m[5]+'</td><td>'+f1(m[3]/(m[4]||1)*.9,2)+'</td></tr>'}).join("");
+ $("form").innerHTML=S.form.split("").map(function(c){return '<i class="'+c+'">'+(c==="W"?t("win").charAt(0):t("loss").charAt(0))+'</i>'}).join("");
+ var A=[[k>=10000,"a1"],[S.hours>=1000,"a2"],[S.matches>=1000,"a3"],[kd>1,"a4"],[hsp>=45,"a5"],[(new Date()-new Date(S.created))/31557600000>=10,"a6"],[!S.live&&S.multi[3]>0,"a7"],[wr>=50,"a8"]];
+ $("ach").innerHTML=A.map(function(a){return '<div class="'+(a[0]?"on":"")+'"><b>'+(a[0]?"\u2713 ":"")+t(a[1])+'</b></div>'}).join("");
+ document.querySelectorAll("[data-i]").forEach(function(e){e.textContent=t(e.dataset.i)});
+ document.querySelectorAll("[data-ip]").forEach(function(e){e.placeholder=t(e.dataset.ip)});
+ FIELDS.forEach(function(f){var l=$("l_"+f[0]);if(l)l.firstChild.textContent=t("f_"+f[0])});
+ showMsg();
+}
+function showMsg(){var M=$("lmsg"),L=$("links");L.innerHTML="";M.className="msg";
+ if(!lastMsg){M.textContent=t("hint");return}
+ if(lastMsg.err){M.className="msg err";M.textContent=t("bad");return}
+ M.textContent=t(lastMsg.id?"foundid":"foundv");
+ lastMsg.links.forEach(function(x){var a=document.createElement("a");a.href=x[1];a.target="_blank";a.rel="noopener noreferrer";a.textContent=x[0];L.appendChild(a)})}
+function parseUrl(v){v=(v||"").trim();var m;if(/^7656119\d{10}$/.test(v))return{id:v};
+ if((m=v.match(/steamcommunity\.com\/profiles\/(7656119\d{10})/i)))return{id:m[1]};
+ if((m=v.match(/steamcommunity\.com\/id\/([A-Za-z0-9_-]{2,32})/i)))return{vanity:m[1]};return null}
+$("go").onclick=function(){var p=parseUrl($("url").value);
+ if(!p)lastMsg={err:1};
+ else if(p.id)lastMsg={id:1,links:[[t("steam"),"https://steamcommunity.com/profiles/"+p.id],["Leetify","https://leetify.com/app/profile/"+p.id],["csstats.gg","https://csstats.gg/player/"+p.id]]};
+ else lastMsg={links:[[t("steam"),"https://steamcommunity.com/id/"+p.vanity]]};
+ showMsg()};
+var baseGo=$("go").onclick;
+$("go").onclick=function(){baseGo();var v=$("url").value.trim();if(!parseUrl(v))return;var b=$("go");b.disabled=true;
+ fetch("/api/profile?q="+encodeURIComponent(v)).then(function(x){return x.json().then(function(j){if(!x.ok)throw j;return j})})
+ .then(function(j){S=Object.assign({},DEF,j.stats,{live:true});fill();render();$("lmsg").className="msg";$("lmsg").textContent=t("loaded")})
+ .catch(function(e){var k=e&&e.error;if(k&&T["e_"+k]){$("lmsg").className="msg err";$("lmsg").textContent=t("e_"+k)}})
+ .then(function(){b.disabled=false})};
+$("url").addEventListener("keydown",function(e){if(e.key==="Enter")$("go").click()});
+$("edit").innerHTML=FIELDS.map(function(f){return '<label id="l_'+f[0]+'"><span></span><input id="f_'+f[0]+'" type="'+(f[1]||"number")+'" step="any"></label>'}).join("");
+function fill(){FIELDS.forEach(function(f){$("f_"+f[0]).value=S[f[0]]})}
+function persist(){try{localStorage.setItem("cs2stats",JSON.stringify(S))}catch(e){}}
+$("save").onclick=function(){FIELDS.forEach(function(f){var v=$("f_"+f[0]).value;S[f[0]]=f[1]?v:(parseFloat(v)||0)});S.live=false;persist();render();window.scrollTo(0,0)};
+$("reset").onclick=function(){try{localStorage.removeItem("cs2stats")}catch(e){}S=Object.assign({},DEF);fill();render()};
+$("share").onclick=function(){var k=+S.kills,d=+S.deaths||1,txt=t("sum")+" "+S.name+": "+n(k)+" kills, K/D "+f1(k/d,2)+", HS "+f1(S.headshots/(k||1)*100,1)+"%, "+n(S.hours)+" h, Premier "+n(S.rating);
+ var o=$("shout");o.style.display="block";o.value=txt;o.select();try{navigator.clipboard.writeText(txt).then(function(){o.value=t("copied")+" "+txt},function(){})}catch(e){}};
+var TH=[["cyan","#22e4ff"],["magenta","#ff3df0"],["lime","#b6ff3c"],["orange","#ff9f1c"]];
+function setTheme(x){theme=x;if(x==="cyan")document.documentElement.removeAttribute("data-theme");else document.documentElement.setAttribute("data-theme",x);
+ try{localStorage.setItem("cs2theme",x)}catch(e){}document.querySelectorAll("#dots button").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.t===x)})}
+TH.forEach(function(x){var b=document.createElement("button");b.dataset.t=x[0];b.style.background=x[1];b.style.color=x[1];b.setAttribute("aria-label",x[0]);b.onclick=function(){setTheme(x[0])};$("dots").appendChild(b)});
+$("lang").onchange=function(){lang=+this.value;try{localStorage.setItem("cs2lang",lang)}catch(e){}render()};
+$("lang").value=lang;setTheme(theme);fill();render();
+</script>
+</body>
+</html>
